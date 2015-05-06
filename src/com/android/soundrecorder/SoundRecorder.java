@@ -1072,6 +1072,7 @@ public class SoundRecorder extends Activity
                     } else {
                         mStateMessage2.setText(res.getString(R.string.press_record));
                     }
+                    mStateMessage2.setVisibility(View.INVISIBLE);
                     mExitButtons.setVisibility(View.INVISIBLE);
                     mVUMeter.setVisibility(View.VISIBLE);
 
