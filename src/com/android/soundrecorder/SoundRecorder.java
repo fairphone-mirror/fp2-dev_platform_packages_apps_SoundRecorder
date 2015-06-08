@@ -296,6 +296,11 @@ public class SoundRecorder extends Activity
                       sOldCallState = TelephonyManager.CALL_STATE_OFFHOOK;
                       break;
 
+                      case TelephonyManager.CALL_STATE_RINGING:
+                      mRecorder.stop();
+                      sOldCallState = TelephonyManager.CALL_STATE_RINGING;
+                      break;
+
                       default:
                       // The control should not come here
                       Log.e(TAG,"Unknown call state");
