@@ -27,6 +27,10 @@ import android.media.MediaPlayer.OnCompletionListener;
 import android.media.MediaPlayer.OnErrorListener;
 import android.os.Bundle;
 import android.os.Environment;
+import android.os.Handler;
+import android.os.Looper;
+import android.os.Message;
+import android.os.MessageQueue;
 import android.util.Log;
 
 public class Recorder implements OnCompletionListener, OnErrorListener {
@@ -47,8 +51,13 @@ public class Recorder implements OnCompletionListener, OnErrorListener {
     public static final int IN_CALL_RECORD_ERROR = 3;
     public static final int UNSUPPORTED_FORMAT = 4;
 
+    private static final int msg0 = 5;
+
     public int mChannels = 0;
     public int mSamplingRate = 0;
+
+    private final Handler mHandler = new MainHandler();
+
 
     public interface OnStateChangedListener {
         public void onStateChanged(int state);
@@ -65,12 +74,12 @@ public class Recorder implements OnCompletionListener, OnErrorListener {
     
     public Recorder() {
     }
-    
+
     public void saveState(Bundle recorderState) {
         recorderState.putString(SAMPLE_PATH_KEY, mSampleFile.getAbsolutePath());
         recorderState.putInt(SAMPLE_LENGTH_KEY, mSampleLength);
     }
-    
+
     public int getMaxAmplitude() {
         if (mState != RECORDING_STATE)
             return 0;
@@ -274,19 +283,36 @@ public class Recorder implements OnCompletionListener, OnErrorListener {
             mPlayer = null;
             return;
         }
-        
+
         mSampleStart = System.currentTimeMillis();
         setState(PLAYING_STATE);
     }
-    
+
     public void stopPlayback() {
         if (mPlayer == null) // we were not in playback
             return;
+        new Thread(new Runnable() {
+            @Override
+            public void run() {
+                mHandler.sendEmptyMessage(msg0);
 
-        mPlayer.stop();
-        mPlayer.release();
-        mPlayer = null;
-        setState(IDLE_STATE);
+            }
+        }).start();
+    }
+
+    private class MainHandler extends Handler {
+        @Override
+        public void handleMessage(Message msg) {
+            switch (msg.what) {
+                case msg0: {
+                    mPlayer.stop();
+                    mPlayer.release();
+                    mPlayer = null;
+                    setState(IDLE_STATE);
+                    break;
+                }
+            }
+        }
     }
     
     public void stop() {
