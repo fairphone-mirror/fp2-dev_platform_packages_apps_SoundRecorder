@@ -1002,7 +1002,11 @@ public class SoundRecorder extends Activity
         mTimerView.setText(timeStr);
         
         if (state == Recorder.PLAYING_STATE) {
-            mStateProgressBar.setProgress((int)(100*time/mRecorder.sampleLength()));
+            if (mRecorder.sampleLength() != 0) {
+                mStateProgressBar.setProgress((int) (100 * time / mRecorder.sampleLength()));
+            } else {
+                mStateProgressBar.setProgress(0);
+            }
         } else if (state == Recorder.RECORDING_STATE) {
             updateTimeRemaining();
         }
