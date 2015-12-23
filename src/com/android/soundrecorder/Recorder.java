@@ -53,7 +53,7 @@ public class Recorder implements OnCompletionListener, OnErrorListener {
 
     private static final int msg0 = 5;
 
-    public int mChannels = 0;
+    public int mChannels = 2;//mono 1, stereo 2
     public int mSamplingRate = 0;
 
     private final Handler mHandler = new MainHandler();

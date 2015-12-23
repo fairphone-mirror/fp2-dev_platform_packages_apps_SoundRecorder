@@ -509,6 +509,7 @@ public class SoundRecorder extends Activity
                     }
                     if (AUDIO_AMR.equals(mRequestedType)) {
                         mRemainingTimeCalculator.setBitRate(BITRATE_AMR);
+                        mRecorder.setChannels(2);
                         mRecorder.setSamplingRate(SAMPLERATE_8000);
                         mRecorder.startRecording(MediaRecorder.OutputFormat.RAW_AMR, ".amr", this,
                                                 mAudioSourceType, MediaRecorder.AudioEncoder.AMR_NB);
