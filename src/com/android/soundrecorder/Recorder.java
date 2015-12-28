@@ -27,14 +27,9 @@ import android.media.MediaPlayer.OnCompletionListener;
 import android.media.MediaPlayer.OnErrorListener;
 import android.os.Bundle;
 import android.os.Environment;
-import android.os.Handler;
-import android.os.Looper;
-import android.os.Message;
-import android.os.MessageQueue;
 import android.util.Log;
 
 public class Recorder implements OnCompletionListener, OnErrorListener {
-    static final String TAG = "Recorder";
     static final String SAMPLE_PREFIX = "recording";
     static final String SAMPLE_PATH_KEY = "sample_path";
     static final String SAMPLE_LENGTH_KEY = "sample_length";
@@ -49,29 +44,20 @@ public class Recorder implements OnCompletionListener, OnErrorListener {
     public static final int SDCARD_ACCESS_ERROR = 1;
     public static final int INTERNAL_ERROR = 2;
     public static final int IN_CALL_RECORD_ERROR = 3;
-    public static final int UNSUPPORTED_FORMAT = 4;
-
-    private static final int msg0 = 5;
-
-    public int mChannels = 2;//mono 1, stereo 2
-    public int mSamplingRate = 0;
-
-    private final Handler mHandler = new MainHandler();
-
 
     public interface OnStateChangedListener {
         public void onStateChanged(int state);
         public void onError(int error);
     }
     OnStateChangedListener mOnStateChangedListener = null;
-    
+
     long mSampleStart = 0;       // time at which latest record or play operation started
     int mSampleLength = 0;      // length of current sample
     File mSampleFile = null;
     
     MediaRecorder mRecorder = null;
     MediaPlayer mPlayer = null;
-    
+
     public Recorder() {
     }
 
@@ -110,14 +96,6 @@ public class Recorder implements OnCompletionListener, OnErrorListener {
     
     public void setOnStateChangedListener(OnStateChangedListener listener) {
         mOnStateChangedListener = listener;
-    }
-
-    public void setChannels(int nChannelsCount) {
-        mChannels = nChannelsCount;
-    }
-
-    public void setSamplingRate(int samplingRate) {
-        mSamplingRate = samplingRate;
     }
 
     public int state() {
@@ -165,50 +143,26 @@ public class Recorder implements OnCompletionListener, OnErrorListener {
         signalStateChanged(IDLE_STATE);
     }
     
-    public void startRecording(int outputfileformat, String extension, 
-                   Context context, int audiosourcetype, int codectype) {
+    public void startRecording(int outputfileformat, String extension, Context context) {
         stop();
-        if (mSampleFile != null) {
-            mSampleFile.delete();
-            mSampleFile = null;
-            mSampleLength = 0;
-        }
 
-        File sampleDir = Environment.getExternalStorageDirectory();
-        if (!sampleDir.canWrite()) // Workaround for broken sdcard support on the device.
-            sampleDir = new File("/sdcard/sdcard");
-        try {
-            mSampleFile = File.createTempFile(SAMPLE_PREFIX, extension, sampleDir);
-        } catch (IOException e) {
-            setError(SDCARD_ACCESS_ERROR);
-            return;
+        if (mSampleFile == null) {
+            File sampleDir = Environment.getExternalStorageDirectory();
+            if (!sampleDir.canWrite()) // Workaround for broken sdcard support on the device.
+                sampleDir = new File("/sdcard/sdcard");
+
+            try {
+                mSampleFile = File.createTempFile(SAMPLE_PREFIX, extension, sampleDir);
+            } catch (IOException e) {
+                setError(SDCARD_ACCESS_ERROR);
+                return;
+            }
         }
 
         mRecorder = new MediaRecorder();
-        mRecorder.setAudioSource(audiosourcetype);
-        //set channel for surround sound recording.
-        if (mChannels > 0) {
-            mRecorder.setAudioChannels(mChannels);
-        }
-        if (mSamplingRate > 0) {
-            mRecorder.setAudioSamplingRate(mSamplingRate);
-        }
-
+        mRecorder.setAudioSource(MediaRecorder.AudioSource.MIC);
         mRecorder.setOutputFormat(outputfileformat);
-
-        try {
-            mRecorder.setAudioEncoder(codectype);
-        } catch(RuntimeException exception) {
-            setError(UNSUPPORTED_FORMAT);
-            mRecorder.reset();
-            mRecorder.release();
-            if (mSampleFile != null) mSampleFile.delete();
-            mSampleFile = null;
-            mSampleLength = 0;
-            mRecorder = null;
-            return;
-        }
-
+        mRecorder.setAudioEncoder(MediaRecorder.AudioEncoder.AMR_NB);
         mRecorder.setOutputFile(mSampleFile.getAbsolutePath());
 
         // Handle IOException
@@ -218,14 +172,10 @@ public class Recorder implements OnCompletionListener, OnErrorListener {
             setError(INTERNAL_ERROR);
             mRecorder.reset();
             mRecorder.release();
-            if (mSampleFile != null) mSampleFile.delete();
-            mSampleFile = null;
-            mSampleLength = 0;
             mRecorder = null;
             return;
         }
         // Handle RuntimeException if the recording couldn't start
-        Log.d(TAG,"audiosourcetype " +audiosourcetype);
         try {
             mRecorder.start();
         } catch (RuntimeException exception) {
@@ -249,24 +199,18 @@ public class Recorder implements OnCompletionListener, OnErrorListener {
     public void stopRecording() {
         if (mRecorder == null)
             return;
-        try {
-            mRecorder.stop();
-        }catch (RuntimeException exception){
-            setError(INTERNAL_ERROR);
-            Log.e(TAG, "Stop Failed");
-        }
-        mRecorder.reset();
+
+        mRecorder.stop();
         mRecorder.release();
         mRecorder = null;
-        mChannels = 0;
-        mSamplingRate = 0;
+
         mSampleLength = (int)( (System.currentTimeMillis() - mSampleStart)/1000 );
         setState(IDLE_STATE);
     }
-    
+
     public void startPlayback() {
         stop();
-        
+
         mPlayer = new MediaPlayer();
         try {
             mPlayer.setDataSource(mSampleFile.getAbsolutePath());
@@ -291,28 +235,11 @@ public class Recorder implements OnCompletionListener, OnErrorListener {
     public void stopPlayback() {
         if (mPlayer == null) // we were not in playback
             return;
-        new Thread(new Runnable() {
-            @Override
-            public void run() {
-                mHandler.sendEmptyMessage(msg0);
 
-            }
-        }).start();
-    }
-
-    private class MainHandler extends Handler {
-        @Override
-        public void handleMessage(Message msg) {
-            switch (msg.what) {
-                case msg0: {
-                    mPlayer.stop();
-                    mPlayer.release();
-                    mPlayer = null;
-                    setState(IDLE_STATE);
-                    break;
-                }
-            }
-        }
+        mPlayer.stop();
+        mPlayer.release();
+        mPlayer = null;
+        setState(IDLE_STATE);
     }
     
     public void stop() {
