@@ -1156,6 +1156,8 @@ public class SoundRecorder extends Activity
         mRecorder.clear();
         updateUi();
         setResult(RESULT_OK, new Intent().setData(uri));
+        setResult(RESULT_OK, new Intent().setData(uri)
+                                         .setFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION));
         return true;
     }
 
