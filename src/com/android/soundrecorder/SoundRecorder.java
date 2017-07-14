@@ -508,7 +508,8 @@ public class SoundRecorder extends Activity
         switch (operation) {
         case R.id.recordButton:
             return new String[]{Manifest.permission.READ_PHONE_STATE,
-                                Manifest.permission.RECORD_AUDIO};
+                                Manifest.permission.RECORD_AUDIO,
+                                Manifest.permission.WRITE_EXTERNAL_STORAGE};
         case R.id.acceptButton:
             return new String[]{Manifest.permission.WRITE_EXTERNAL_STORAGE};
         default:
